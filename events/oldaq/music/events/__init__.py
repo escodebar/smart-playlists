@@ -256,9 +256,19 @@ async def _read(broker, app, since):
         await client.close()
 
 
-def setup(environ=None):
-    """Make the stream, if it's not there yet. Return whether it was made."""
-    return asyncio.run(_setup(Broker.from_environ(environ)))
+def setup(environ=None, wait=0):
+    """Make the stream, if it's not there yet; for up to wait seconds, try
+    again while NATS doesn't answer. Return whether it was made."""
+    import time
+
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            return asyncio.run(_setup(Broker.from_environ(environ)))
+        except ConnectionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(2)
 
 
 async def _setup(broker):
@@ -343,14 +353,16 @@ def main(argv=None):
 
     parser = argparse.ArgumentParser(prog="rotation-fm-events", description="Rotation FM's event stream.")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("setup", help="make the stream, if it's not there yet")
+    making = commands.add_parser("setup", help="make the stream, if it's not there yet")
+    making.add_argument("--wait", type=float, default=0, metavar="SECONDS",
+                        help="how long to keep trying while NATS doesn't answer")
     importing = commands.add_parser("import", help="import a database of before the stream")
     importing.add_argument("app", help="whose events: listening-tracker, dj, telegram-bot, librarian, curator")
     importing.add_argument("database")
     args = parser.parse_args(argv)
     try:
         if args.command == "setup":
-            print("made the stream" if setup() else "the stream is there")
+            print("made the stream" if setup(wait=args.wait) else "the stream is there")
         else:
             imported, skipped = import_database(args.app, args.database)
             print(f"{args.app}: imported {imported} events" + (f", {skipped} already there" if skipped else ""))

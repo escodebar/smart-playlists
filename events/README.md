@@ -75,14 +75,19 @@ The listening tracker records what MPD did, which doesn't say who: `who` and
 ## The stream
 
 `ROTATION_FM`, holding the subjects `rotation-fm.>`, on disk, kept forever.
-NATS stores only what's published while the stream exists, so it's made
-before anything else starts:
+NATS stores only what's published while the stream exists: an event published
+before, while NATS is already up, is acknowledged and lost. So the stream is
+made before anything else starts:
 
 ```bash
-rotation-fm-events setup   # make the stream, if it's not there yet
+rotation-fm-events setup              # make the stream, if it's not there yet
+rotation-fm-events setup --wait 120   # ... waiting up to 2 minutes for NATS to answer
 ```
 
-The home-manager module runs this before the other services. To watch the
+The home-manager module runs it with `--wait` before the other services, which
+start only once it's done. Should NATS not answer in time, they start anyway:
+their events wait until NATS is back (see above), and the module tries to make
+the stream again. To watch the
 events as they happen, or look back (with the [`nats`](https://github.com/nats-io/natscli)
 command):
 

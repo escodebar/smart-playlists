@@ -204,9 +204,11 @@ in {
         Service = {
           Type = "oneshot";
           RemainAfterExit = true;
-          ExecStart = "${lib.getExe commands.events} setup";
-          Restart = "on-failure"; # NATS may still be starting
-          RestartSec = 10;
+          # NATS may still be starting: the others start only once this is done.
+          ExecStart = "${lib.getExe commands.events} setup --wait 120";
+          TimeoutStartSec = 180;
+          Restart = "on-failure"; # still no NATS: try again (the others start meanwhile)
+          RestartSec = 30;
         };
         Install.WantedBy = ["default.target"];
       };

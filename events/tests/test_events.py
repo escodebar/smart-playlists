@@ -231,3 +231,35 @@ def test_the_command_sets_up_and_imports(tmp_path, broker):
     assert run("import", "listening-tracker", str(tmp_path / "history.db")).stdout == (
         "listening-tracker: imported 2 events\n")
     assert [e["kind"] for e in broker.read("listening-tracker")] == ["start", "interrupt"]
+
+
+def test_setup_waits_for_nats_to_answer(tmp_path):
+    """The stream must be there before anything publishes: an event published
+    to NATS without it is acknowledged and lost. On a first boot, NATS may
+    still be starting when the setup runs."""
+    import threading
+    import time
+
+    late = Broker(tmp_path / "nats")
+    threading.Thread(target=lambda: (time.sleep(3), late.start()), daemon=True).start()
+    try:
+        made = subprocess.run([sys.executable, "-m", "oldaq.music.events", "setup", "--wait", "30"],
+                              env={**os.environ, **late.environ}, capture_output=True, text=True, timeout=60)
+        assert (made.returncode, made.stdout) == (0, "made the stream\n"), made.stderr
+    finally:
+        deadline = time.monotonic() + 10
+        while not hasattr(late, "process") and time.monotonic() < deadline:
+            time.sleep(0.1)
+        late.stop()
+
+
+def test_setup_gives_up_after_waiting(tmp_path):
+    from oldaq.music.events.testing import free_port
+
+    started = __import__("time").monotonic()
+    failed = subprocess.run([sys.executable, "-m", "oldaq.music.events", "setup", "--wait", "2"],
+                            env={**os.environ, "ROTATION_FM_NATS": f"nats://127.0.0.1:{free_port()}"},
+                            capture_output=True, text=True, timeout=60)
+
+    assert failed.returncode == 1 and "can't reach NATS" in failed.stderr
+    assert __import__("time").monotonic() - started < 15

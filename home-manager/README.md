@@ -252,7 +252,7 @@ sudo journalctl _UID=$(id -u music) _SYSTEMD_USER_UNIT=rotation-fm-tracker.servi
 | `telegramBot.allowedUsersFile`      | `null`: file with more admins (e.g. from sops-nix)   |
 | `telegramBot.volumeRange`           | `null`: the range in dB of the card's control MPD turns, for the player's volume levels (see the [bot](../telegram-bot/README.md#the-player)) |
 
-Services: `rotation-fm-events` (makes the stream, then exits; it retries
-while NATS is starting), then `rotation-fm-tracker` and
-`rotation-fm-telegram-bot`. They start after `sops-nix.service`, so the
+Services: `rotation-fm-events` (makes the stream, waiting up to 2 minutes
+for NATS to answer, then exits), then, once it's done, `rotation-fm-tracker`
+and `rotation-fm-telegram-bot`. They start after `sops-nix.service`, so the
 token and password files exist when they're read.
