@@ -11,13 +11,13 @@ stream, as the tracker would have.
 | Feature                                    | About                          |
 |--------------------------------------------|--------------------------------|
 | [listening](listening.feature)             | what counts as played          |
-| [playlists](playlists.feature)             | the most played albums         |
+| [playlists](playlists.feature)             | what each playlist holds       |
 | [queue](queue.feature)                     | playing an album next          |
 | [skip](skip.feature)                       | moving on to the next album    |
 | [telegram](telegram.feature)               | the bot, and who it answers    |
 | [player](player.feature)                   | the player in Telegram         |
 
-Run them in the dev shell (about two minutes):
+Run them in the dev shell (about three minutes):
 
 ```bash
 pytest features
@@ -33,5 +33,7 @@ setup:
 ```bash
 pytest features -m monthly   # only those
 pytest features -m ""        # all of them
-``` The sentences are implemented in
-[`conftest.py`](conftest.py); [`system.py`](system.py) starts the system.
+```
+
+The sentences are implemented in [`conftest.py`](conftest.py);
+[`system.py`](system.py) starts the system.

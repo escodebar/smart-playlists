@@ -85,8 +85,9 @@ Commands that only show something (`status`, `albums`, `show`, `cover`,
 `playlists`, `volume` without a change) record nothing. Each event says who
 asked (the user running dj, or who the Telegram bot passes on in `DJ_WHO`,
 `DJ_WHO_NAME`, `DJ_VIA`) and whether it worked. When `play` or `show` runs the
-curator, dj passes the same on to it (`CURATOR_WHO`, ...). When the log can't be written,
-dj says so once on its error output and does the same as without it.
+curator, dj passes the same on to it (`CURATOR_WHO`, ...). When NATS can't be
+reached, dj says so once on its error output and does the same as without it;
+the event waits and goes out next time.
 
 ## Configuration
 
@@ -96,6 +97,7 @@ dj says so once on its error output and does the same as without it.
 | `MPD_PORT`           | `6600`                                   |
 | `DJ_STATE`           | `~/.local/share/rotation-fm/dj`: where unsent events wait |
 | `DJ_EVENTS`          | on; `off` records nothing                |
+| `ROTATION_FM_MQTT`, ... | where NATS is: see [events](../events/README.md#configuration) |
 
 `dj play` also needs what the curator needs (`PLAYLISTS_DIR`
 pointing at MPD's `playlist_directory`, NATS running).

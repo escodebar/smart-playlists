@@ -82,8 +82,8 @@ ones, so the chat stays clean; the cover stays while you browse. "◀ Back" lead
   [ 🩺 Check ]  [ ◀ Back ]
   ```
 
-  "Play now" is `dj queue --now`, "Play next" is `dj queue`. "🩺 Check" is
-  `librarian check`: for when something didn't play right. An album that
+  "Play now" is `dj queue --now`, "Play next" is `dj queue`. "🩺 Check"
+  (admins only; guests don't see it) is `librarian check`: for when something didn't play right. An album that
   doesn't play to the end is removed from the library, and the player says why.
 - **📋 Playlists:** a button per playlist. Tapping one regenerates it (`dj
   show`) and lists its albums, the first ten of a long one:
@@ -169,7 +169,7 @@ TELEGRAM_BOT_TOKEN_FILE=~/.config/rotation-fm/telegram-token TELEGRAM_ALLOWED_US
 ```
 
 Run it on the computer that runs MPD, with the same environment as dj and the
-librarian (`MPD_HOST`, `PLAYLISTS_DIR`, `LIBRARIAN_INCOMING`, ...). It asks Telegram for new messages (long
+librarian (`MPD_HOST`, `PLAYLISTS_DIR`, `LIBRARIAN_INCOMING`, `ROTATION_FM_MQTT`, ...). It asks Telegram for new messages (long
 polling), so it needs no open port or public address.
 
 Keep the token secret: anyone with it can impersonate the bot. Only admins,
@@ -184,5 +184,6 @@ and the guests they let in, can make it do anything.
 | `TELEGRAM_ALLOWED_USERS_FILE` | file with more admins, to keep them out of your configuration |
 | `TELEGRAM_STATE`         | `~/.local/share/rotation-fm/telegram-bot`: where it keeps the guests and unsent events |
 | `TELEGRAM_EVENTS`        | on; `off` records nothing                     |
+| `ROTATION_FM_MQTT`, ...  | where NATS is: see [events](../events/README.md#configuration) |
 | `TELEGRAM_VOLUME_RANGE`  | none: the range of the sound card's volume control in dB (see [the player](#the-player)) |
 | `TELEGRAM_API_URL`       | `https://api.telegram.org`                    |

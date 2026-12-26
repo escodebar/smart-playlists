@@ -94,6 +94,7 @@ event says who: the user running it, or who the Telegram bot passes on
 | `LIBRARIAN_INCOMING`     | Incoming folders separated by `:`; append `=move` to move the files into the library instead of copying them, e.g. `~/Incoming=move:/mnt/music` |
 | `LIBRARIAN_STATE`        | Where pending albums and unsent events are kept (default `~/.local/share/rotation-fm/librarian`) |
 | `LIBRARIAN_EVENTS`       | on; `off` records nothing                                  |
+| `ROTATION_FM_MQTT`, ...  | where NATS is: see [events](../events/README.md#configuration) |
 | `BEETSDIR`               | beets' own configuration folder (default `~/.config/beets`) |
 
 ## Setup

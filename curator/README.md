@@ -59,19 +59,21 @@ album a lot don't make it a keeper: it has to last.
 
 ```bash
 curator            # all playlists
-curator top-10 -v       # one playlist, listing its albums
+curator top-10 -v  # one playlist, listing its albums
 curator --shuffle  # albums in random order
 curator --list     # the names of the playlists, one per line
 ```
 
 Without `--shuffle`, albums are in the playlist's own order: most played
-first, unless its definition above says otherwise. With `--shuffle`, the albums are shuffled as a whole:
-tracks stay in album order. Each run shuffles anew.
+first, unless its definition above says otherwise. With `--shuffle`, the
+albums are shuffled as a whole: tracks stay in album order. Each run shuffles
+anew.
 
 Albums come from the [music library](../librarian/README.md) (beets),
 plays and skips from the listening tracker's [events](../events/README.md),
 replayed from NATS. When NATS can't be reached, the curator stops with an error
 instead of writing playlists that count nothing.
+
 Point `PLAYLISTS_DIR` at MPD's `playlist_directory` and the playlists show up
 in every MPD client.
 

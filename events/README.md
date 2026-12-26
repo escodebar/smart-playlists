@@ -19,7 +19,8 @@ Tuesday).
 
 The code to publish and read lives here, shared. NATS is not part of
 Rotation FM: it runs on your machine like MPD does (see the
-[home-manager module](../home-manager/README.md) for a NixOS example).
+[home-manager module](../home-manager/README.md#nats) for setting it up on
+NixOS).
 
 ## An event
 
@@ -30,7 +31,7 @@ Each event is a JSON object, published with MQTT to the topic
 
 | Field        | Example                                     |
 |--------------|---------------------------------------------|
-| `time`       | `2026-12-26T21:14:03Z`: when, in UTC        |
+| `time`       | `2026-12-26T21:14:03.250Z`: when, in UTC, to the millisecond |
 | `utc_offset` | `60`: minutes ahead of UTC where it happened, so "Friday night" stays Friday night across daylight saving time |
 | `app`        | `dj`                                        |
 | `kind`       | `skipped`                                   |
@@ -90,6 +91,8 @@ nats sub 'rotation-fm.>'                  # live
 nats stream view ROTATION_FM              # everything so far
 nats sub 'rotation-fm.dj.>' --all         # all of dj's
 ```
+
+When NATS asks for a user, add `--user rotation-fm --password …`.
 
 ## Moving from the databases
 

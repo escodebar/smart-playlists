@@ -1,8 +1,8 @@
 # home-manager module
 
 Runs Rotation FM for your user: the listening tracker and (optionally) the
-Telegram bot as user services, and the `dj`, `curator` and `librarian`
-commands. It reads MPD's and beets' configuration and makes no decisions about
+Telegram bot as user services, and the `dj`, `curator`, `librarian` and
+`rotation-fm-events` commands. It reads MPD's and beets' configuration and makes no decisions about
 them: you configure `services.mpd` and `programs.beets` yourself, and NATS,
 which keeps the [events](../events/README.md), in your NixOS configuration
 (see [NATS](#nats)).
@@ -74,49 +74,84 @@ when the card has one.
 
 ## NATS
 
-Every component publishes its [events](../events/README.md) to NATS, which
-keeps them on disk in one stream. Run it from your NixOS configuration, with
-JetStream (the stream) and MQTT (what the components publish with), only
-reachable from the machine itself:
+Every component publishes what happened as [events](../events/README.md) to
+NATS, which keeps them on disk in one stream; the curator reads them back to
+count plays and skips. NATS is a system service, shared like MPD could be, so
+it's set up in your NixOS configuration, not by this module: with JetStream
+(the stream) and MQTT (what the components publish with), reachable only from
+the machine itself. The module makes the stream when it starts
+(`rotation-fm-events` service).
 
-```nix
-{
-  services.nats = {
-    enable = true;
-    jetstream = true;
-    serverName = "rotation-fm";
-    settings = {
-      host = "127.0.0.1";
-      mqtt = { host = "127.0.0.1"; port = 1883; };
-      # Only Rotation FM may publish and read. The hash, not the password:
-      # `nats server passwd` (or Python's bcrypt) makes it from the password.
-      authorization.users = [{ user = "rotation-fm"; password = "$2a$11$…"; }];
-    };
-  };
-  sops.secrets."rotation-fm/nats-password".owner = "music"; # the password itself
-}
-```
+Events hold names and Telegram ids, so give NATS a password that only
+Rotation FM knows:
 
-and tell the module:
+1. Choose a password and make its hash; NATS's configuration gets only the
+   hash, which can sit in the Nix store:
 
-```nix
-services.rotation-fm.events = {
-  user = "rotation-fm";
-  passwordFile = config.sops.secrets."rotation-fm/nats-password".path;
-};
-```
+   ```bash
+   nix shell nixpkgs#natscli -c nats server passwd
+   ```
 
-Events hold names and Telegram ids: with the password, only Rotation FM can
-read them. The module's `rotation-fm-events` service makes the stream at
-start, before the other services. Coming from the databases each component
-kept before? Import them once (see [events](../events/README.md#moving-from-the-databases)):
+2. Put the password itself in your sops file (`sops secrets/<host>.yaml`),
+   quoted so YAML keeps it a string:
+
+   ```yaml
+   rotation-fm:
+     nats-password: "the password"
+   ```
+
+3. In your NixOS configuration (here for the `music` user of
+   [the next section](#run-it-on-a-box-nobody-logs-into)):
+
+   ```nix
+   {config, ...}: {
+     services.nats = {
+       enable = true;
+       jetstream = true;          # the stream, in /var/lib/nats
+       serverName = "rotation-fm";
+       settings = {
+         host = "127.0.0.1";      # only from this machine
+         mqtt = { host = "127.0.0.1"; port = 1883; };
+         authorization.users = [
+           { user = "rotation-fm"; password = "$2a$11$…"; } # the hash from step 1
+         ];
+       };
+     };
+
+     sops.secrets."rotation-fm/nats-password".owner = "music";
+
+     home-manager.users.music.services.rotation-fm.events = {
+       user = "rotation-fm";
+       passwordFile = config.sops.secrets."rotation-fm/nats-password".path;
+     };
+   }
+   ```
+
+   In a home-manager file of its own, NixOS's configuration is `osConfig`:
+   `passwordFile = osConfig.sops.secrets."rotation-fm/nats-password".path;`.
+
+4. Deploy (`nixos-rebuild switch`) and check that the events come in: play
+   something and watch them arrive.
+
+   ```bash
+   nix shell nixpkgs#natscli -c nats --user rotation-fm --password "$(sudo cat /run/secrets/rotation-fm/nats-password)" sub 'rotation-fm.>'
+   ```
+
+   A wrong password shows as a warning in the services' logs (`could not
+   record what happened`); nothing is lost meanwhile, the events wait in each
+   component's state folder and go out once it's right.
+
+Coming from before NATS, when each component kept its own database and the
+listening history ran as a service? Import them once, so the playlists keep
+what was played (see [events](../events/README.md#moving-from-the-databases)):
 
 ```bash
 sudo -iu music rotation-fm-events import listening-tracker .local/share/rotation-fm/listening-history.db
 ```
 
-and likewise `dj`, `telegram-bot`, `librarian` and `curator`, each from its
-`events.sqlite`.
+and likewise `dj`, `telegram-bot`, `librarian` and `curator`, each from
+`.local/share/rotation-fm/<name>/events.sqlite` (skip those that don't
+exist). Importing again skips what's already there.
 
 ## Run it on a box nobody logs into
 
@@ -144,6 +179,7 @@ configuration:
   };
 
   # Decrypted by NixOS at boot, before any user service starts.
+  # (NATS and its password: see the section above.)
   sops.secrets."rotation-fm/telegram-token".owner = "music";
   sops.secrets."rotation-fm/telegram-users".owner = "music";
 
@@ -208,6 +244,7 @@ sudo journalctl _UID=$(id -u music) _SYSTEMD_USER_UNIT=rotation-fm-tracker.servi
 | `telegramBot.allowedUsersFile`      | `null`: file with more admins (e.g. from sops-nix)   |
 | `telegramBot.volumeRange`           | `null`: the range in dB of the card's control MPD turns, for the player's volume levels (see the [bot](../telegram-bot/README.md#the-player)) |
 
-Services: `rotation-fm-events` (makes the stream, then exits),
-`rotation-fm-tracker`, `rotation-fm-telegram-bot`. The bot starts after `sops-nix.service`, so the
-token file exists when it reads it.
+Services: `rotation-fm-events` (makes the stream, then exits; it retries
+while NATS is starting), then `rotation-fm-tracker` and
+`rotation-fm-telegram-bot`. They start after `sops-nix.service`, so the
+token and password files exist when they're read.
