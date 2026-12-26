@@ -216,11 +216,19 @@ Talk to it through the Telegram bot, or from your account:
 sudo -iu music dj play top-10
 ```
 
-Check on the services:
+Check on the services: NATS runs as a system service, the rest as the
+`music` user's (reaching another user's services takes `sudo`):
 
 ```bash
-systemctl --user -M music@ status 'rotation-fm-*'
+systemctl status nats
 ```
+
+```bash
+sudo systemctl --user -M music@ status mpd 'rotation-fm-*'
+```
+
+`rotation-fm-events` shows `active (exited)` once it has made the stream; the
+others run.
 
 ```bash
 sudo journalctl _UID=$(id -u music) _SYSTEMD_USER_UNIT=rotation-fm-tracker.service
